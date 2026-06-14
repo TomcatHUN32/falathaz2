@@ -1,7 +1,8 @@
+import { useParams } from 'react-router-dom';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { orderApi, productApi, adminApi, settingsApi, authApi, toppingApi, couponApi } from '@/services/api';
+import { orderApi, productApi, adminApi, settingsApi, authApi, toppingApi, couponApi, restaurantApi } from '@/services/api';
 import { useSocket } from '@/contexts/SocketContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -106,6 +107,8 @@ export default function AdminDashboard() {
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
+  const { restaurantId } = useParams<{ restaurantId: string }>();
+  const [restaurant, setRestaurant] = useState<any>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
   const [couriers, setCouriers] = useState<User[]>([]);
@@ -227,6 +230,7 @@ export default function AdminDashboard() {
     loadStatsData(statsFromDate, statsToDate);
     loadSettings();
     loadToppings();
+    loadRestaurant();
     loadCoupons();
     const interval = setInterval(() => {
       loadData();
@@ -312,6 +316,16 @@ export default function AdminDashboard() {
     try {
       const res = await couponApi.getAll();
       setCoupons(Array.isArray(res.data) ? res.data : []);
+    } catch {}
+  };
+
+  
+  const loadRestaurant = async () => {
+    try {
+      if (restaurantId) {
+        const res = await restaurantApi.getById(restaurantId);
+        setRestaurant(res.data);
+      }
     } catch {}
   };
 

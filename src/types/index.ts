@@ -3,7 +3,7 @@ export interface User {
   name: string;
   email: string;
   phone: string;
-  role: 'customer' | 'admin' | 'courier' | 'guest';
+  role: 'customer' | 'admin' | 'courier' | 'superadmin' | 'guest';
   default_address: string;
   // Keresés forrása: 'registered' = regisztrált user, 'order_history' = korábbi rendelésből
   source?: 'registered' | 'order_history';

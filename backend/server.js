@@ -3,6 +3,44 @@ import cors from 'cors';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import mongoose from 'mongoose';
+import { als } from './als.js';
+
+// Mongoose global plugin for multi-tenant filtering
+mongoose.plugin((schema) => {
+  const addRestaurantFilter = function(next) {
+    const store = als.getStore();
+    // Do not filter Restaurant model itself or models that shouldn't be filtered globally
+    if (this.model && this.model.modelName === 'Restaurant') {
+      return next();
+    }
+    if (store && store.restaurantId) {
+      if (this.getQuery) {
+        // Only override if restaurant_id is not already provided
+        const query = this.getQuery();
+        if (query.restaurant_id === undefined) {
+          this.where({ restaurant_id: store.restaurantId });
+        }
+      }
+    }
+    next();
+  };
+
+  schema.pre('find', addRestaurantFilter);
+  schema.pre('findOne', addRestaurantFilter);
+  schema.pre('countDocuments', addRestaurantFilter);
+  schema.pre('findOneAndUpdate', addRestaurantFilter);
+  schema.pre('updateMany', addRestaurantFilter);
+  schema.pre('updateOne', addRestaurantFilter);
+
+  schema.pre('save', function(next) {
+    const store = als.getStore();
+    if (this.constructor.modelName !== 'Restaurant' && store && store.restaurantId && !this.restaurant_id) {
+      this.restaurant_id = store.restaurantId;
+    }
+    next();
+  });
+});
+
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -17,6 +55,8 @@ import cityRoutes from './routes/cities.js';
 import couponRoutes from './routes/coupons.js';
 import favoriteRoutes from './routes/favorites.js';
 import userRoutes from './routes/user.js';
+import restaurantsRouter from './routes/restaurants.js';
+import { alsMiddleware } from './middleware/als.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -28,6 +68,7 @@ const io = new Server(httpServer, {
 
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
+app.use(alsMiddleware);
 
 // Feltöltött képek statikus kiszolgálása
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
@@ -133,43 +174,49 @@ function computeShouldBeOpen(hours) {
 
 export async function computeAutoOpen() {
   try {
+    const Restaurant = (await import('./models/Restaurant.js')).default;
     const Setting = (await import('./models/Setting.js')).default;
-    const [hoursSetting, overrideSetting] = await Promise.all([
-      Setting.findOne({ key: 'opening_hours' }),
-      Setting.findOne({ key: 'manual_override' }),
-    ]);
-    if (!hoursSetting) return;
 
-    const shouldBeOpen = computeShouldBeOpen(hoursSetting.value);
-    const override = overrideSetting?.value || {};
-    const currentIsOpen = override.is_open ?? false;
-    const forceManual = override.force_manual ?? false;
-    const lastAutoState = override.last_auto_state ?? shouldBeOpen;
+    const restaurants = await Restaurant.find({ active: true });
+    
+    for (const rest of restaurants) {
+      // Setup ALS context for this restaurant
+      await new Promise((resolve) => {
+        (async import('./als.js')).then(({ als }) => {
+          als.run({ restaurantId: rest._id.toString() }, async () => {
+            const [hoursSetting, overrideSetting] = await Promise.all([
+              Setting.findOne({ key: 'opening_hours' }),
+              Setting.findOne({ key: 'manual_override' }),
+            ]);
+            if (!hoursSetting) return resolve(true);
 
-    // Check if auto state crossed a boundary (or hours changed pushing us across boundary)
-    if (forceManual && shouldBeOpen !== lastAutoState) {
-      await Setting.findOneAndUpdate(
-        { key: 'manual_override' },
-        { key: 'manual_override', value: { is_open: shouldBeOpen, force_manual: false, last_auto_state: shouldBeOpen } },
-        { upsert: true, new: true }
-      );
-      io.emit('auto_open_changed', { is_open: shouldBeOpen, auto: true, reason: 'auto_schedule' });
-      console.log(`[AutoSchedule] Határátlépés! Manuális mód vége. Váltás → ${shouldBeOpen ? 'NYITVA' : 'ZÁRVA'}`);
-      return;
-    }
+            const shouldBeOpen = computeShouldBeOpen(hoursSetting.value);
+            const override = overrideSetting?.value || {};
+            const currentIsOpen = override.is_open ?? false;
+            const forceManual = override.force_manual ?? false;
+            const lastAutoState = override.last_auto_state ?? shouldBeOpen;
 
-    if (forceManual) {
-      return; // Stay in manual mode
-    } else {
-      if (shouldBeOpen !== currentIsOpen || shouldBeOpen !== lastAutoState) {
-        await Setting.findOneAndUpdate(
-          { key: 'manual_override' },
-          { key: 'manual_override', value: { is_open: shouldBeOpen, force_manual: false, last_auto_state: shouldBeOpen } },
-          { upsert: true, new: true }
-        );
-        io.emit('auto_open_changed', { is_open: shouldBeOpen, auto: true, reason: 'auto_schedule' });
-        console.log(`[AutoSchedule] Automata váltás → ${shouldBeOpen ? 'NYITVA' : 'ZÁRVA'}`);
-      }
+            if (forceManual && shouldBeOpen !== lastAutoState) {
+              await Setting.findOneAndUpdate(
+                { key: 'manual_override' },
+                { key: 'manual_override', value: { is_open: shouldBeOpen, force_manual: false, last_auto_state: shouldBeOpen } },
+                { upsert: true, new: true }
+              );
+              io.emit('auto_open_changed', { restaurantId: rest._id.toString(), is_open: shouldBeOpen, auto: true, reason: 'auto_schedule' });
+            } else if (!forceManual) {
+              if (shouldBeOpen !== currentIsOpen || shouldBeOpen !== lastAutoState) {
+                await Setting.findOneAndUpdate(
+                  { key: 'manual_override' },
+                  { key: 'manual_override', value: { is_open: shouldBeOpen, force_manual: false, last_auto_state: shouldBeOpen } },
+                  { upsert: true, new: true }
+                );
+                io.emit('auto_open_changed', { restaurantId: rest._id.toString(), is_open: shouldBeOpen, auto: true, reason: 'auto_schedule' });
+              }
+            }
+            resolve(true);
+          });
+        });
+      });
     }
   } catch (err) {
     console.error('[AutoSchedule] Hiba:', err.message);
@@ -184,6 +231,7 @@ function startAutoSchedule() {
 }
 
 // API routes
+app.use('/api/restaurants', restaurantsRouter);
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/orders', (req, _res, next) => { req.io = io; next(); }, orderRoutes);

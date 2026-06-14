@@ -21,7 +21,7 @@ export function authenticateToken(req, res, next) {
 
 export function requireRole(...roles) {
   return (req, res, next) => {
-    if (!req.user || !roles.includes(req.user.role)) {
+    if (!req.user || (!roles.includes(req.user.role) && req.user.role !== 'superadmin')) {
       return res.status(403).json({ error: 'Nincs jogosultsága ehhez a művelethez.' });
     }
     next();

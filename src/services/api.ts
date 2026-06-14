@@ -14,6 +14,16 @@ api.interceptors.request.use((config) => {
     config.headers.Authorization = `Bearer ${token}`;
   }
 
+  // Extract restaurant ID from URL if present
+  const pathParts = window.location.pathname.split('/');
+  if (pathParts.length >= 2) {
+    const firstSegment = pathParts[1];
+    const reservedPaths = ['login', 'register', 'profile', 'super-admin', 'api'];
+    if (firstSegment && !reservedPaths.includes(firstSegment)) {
+      config.headers['X-Restaurant-ID'] = firstSegment;
+    }
+  }
+
   // A platform gateway express.json() megeszi a POST/PUT/PATCH body-ját mielőtt
   // Vite-ra proxyzná — ezért a body-t X-Body-Data headerben is elküldjük base64-ban.
   // A Vite configureServer plugin ezt kicsomagolja és friss kérést küld a backendnek.
@@ -51,6 +61,10 @@ export const authApi = {
   searchSuggestions: (phone: string) => api.get('/auth/search-suggestions', { params: { phone } }),
   updateProfile: (data: { name?: string; email?: string; phone?: string; default_address?: string; lat?: number | null; lng?: number | null; current_password?: string; new_password?: string }) =>
     api.put('/auth/profile', data),
+};
+
+export const restaurantApi = {
+  getById: (id: string) => api.get(`/restaurants/${id}`),
 };
 
 export const productApi = {

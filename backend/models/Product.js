@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 
+import { als } from '../als.js';
+
 const productSchema = new mongoose.Schema({
   name: { type: String, required: true },
   description: { type: String, default: '' },
@@ -15,6 +17,7 @@ const productSchema = new mongoose.Schema({
     type: [Object],
     default: []
   },
+  restaurant_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Restaurant' }
 }, { timestamps: true });
 
 export default mongoose.model('Product', productSchema);

@@ -54,7 +54,8 @@ router.post('/register', async (req, res) => {
         default_address: user.default_address,
         lat: user.lat,
         lng: user.lng,
-        points: user.points
+        points: user.points,
+        restaurant_id: user.restaurant_id
       },
     });
   } catch (err) {
@@ -97,7 +98,8 @@ router.post('/login', async (req, res) => {
         default_address: user.default_address,
         lat: user.lat,
         lng: user.lng,
-        points: user.points
+        points: user.points,
+        restaurant_id: user.restaurant_id
       },
     });
   } catch (err) {

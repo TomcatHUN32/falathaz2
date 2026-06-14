@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 
+import { als } from '../als.js';
+
 const orderItemSchema = new mongoose.Schema({
   product_id: { type: mongoose.Schema.Types.ObjectId, required: true },
   name: { type: String, required: true },
@@ -17,6 +19,7 @@ const orderItemSchema = new mongoose.Schema({
   }],
   note: { type: String, default: '' }, // Tételszintű megjegyzés
 });
+
 
 const orderSchema = new mongoose.Schema({
   user_id: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
@@ -58,6 +61,7 @@ const orderSchema = new mongoose.Schema({
     default: null,
   },
   courier_started_at: { type: Date, default: null },
+  restaurant_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Restaurant' }
 }, { timestamps: true });
 
 export default mongoose.model('Order', orderSchema);

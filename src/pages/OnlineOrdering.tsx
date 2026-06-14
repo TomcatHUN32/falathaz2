@@ -1,6 +1,7 @@
+import { useParams } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { productApi, orderApi, settingsApi, authApi, toppingApi, cityApi, couponApi, favoriteApi } from '@/services/api';
+import { productApi, orderApi, settingsApi, authApi, toppingApi, cityApi, couponApi, favoriteApi, restaurantApi } from '@/services/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSocket } from '@/contexts/SocketContext';
 import { Button } from '@/components/ui/button';
@@ -54,6 +55,8 @@ function clearCart() {
 }
 
 export default function OnlineOrdering() {
+  const { restaurantId } = useParams<{ restaurantId: string }>();
+  const [restaurant, setRestaurant] = useState<any>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<string[]>(['Házias ételek', 'Sültek', 'Italok']);
   const [toppingGroups, setToppingGroups] = useState<ToppingGroup[]>([]);
@@ -156,6 +159,16 @@ export default function OnlineOrdering() {
     socket.on('auto_open_changed', handleAutoChanged);
     return () => { socket.off('auto_open_changed', handleAutoChanged); };
   }, [socket]);
+
+  
+  const loadRestaurant = async () => {
+    try {
+      if (restaurantId) {
+        const res = await restaurantApi.getById(restaurantId);
+        setRestaurant(res.data);
+      }
+    } catch {}
+  };
 
   const loadProducts = async () => {
     try {
