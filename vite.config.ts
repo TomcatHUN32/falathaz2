@@ -1,3 +1,4 @@
+import { spawn } from 'child_process';
 import { defineConfig, Plugin } from "vite";
 import { miaodaDevPlugin } from "miaoda-sc-plugin";
 import react from "@vitejs/plugin-react";
@@ -12,10 +13,27 @@ import http from "http";
  * headerbe base64-kódolva is elküldi — ezt a plugin kicsomagolja és friss
  * http.request()-et küld a backendnek.
  */
+
+let backendProcess: any = null;
+
 function apiProxyPlugin(): Plugin {
   return {
     name: "api-proxy-direct",
     configureServer(server) {
+      if (!backendProcess) {
+        console.log('[API Proxy] Indítom a backend szervert (backend/server.js)...');
+        backendProcess = spawn('node', ['/workspace/app-bq45u0keznk1/backend/server.js'], { 
+          stdio: 'inherit',
+          cwd: '/workspace/app-bq45u0keznk1',
+          env: { ...process.env, PORT: '3001' }
+        });
+        
+        backendProcess.on('close', (code) => {
+          console.log(`[API Proxy] Backend szerver leállt: ${code}`);
+          backendProcess = null;
+        });
+      }
+
       // /api/* kérések kezelése közvetlenül (Vite proxy helyett)
       server.middlewares.use("/api", (req, res) => {
         const bodyDataHeader = req.headers["x-body-data"] as string | undefined;

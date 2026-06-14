@@ -1,62 +1,133 @@
-import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
+import mongoose from 'mongoose';
 import User from './models/User.js';
+import Restaurant from './models/Restaurant.js';
 import Product from './models/Product.js';
-import Setting from './models/Setting.js';
-import ToppingGroup from './models/ToppingGroup.js';
+import City from './models/City.js';
 
 export async function seedDatabase() {
-  await User.deleteMany({});
-  await Product.deleteMany({});
-  await Setting.deleteMany({});
-  await ToppingGroup.deleteMany({});
+  try {
+    console.log('[Seed] Ellenőrzés...');
+    const superAdminExists = await User.findOne({ email: 'superadmin@falathaz.hu' });
+    if (superAdminExists) {
+      console.log('[Seed] A teszt adatok már léteznek.');
+      return;
+    }
 
-  const adminPass = await bcrypt.hash('admin123', 10);
-  const courierPass = await bcrypt.hash('courier123', 10);
-  const customerPass = await bcrypt.hash('customer123', 10);
+    console.log('[Seed] Teszt adatok generálása...');
 
-  await User.create([
-    { name: 'Admin', email: 'admin@szesztestverek.hu', password: adminPass, phone: '06123456789', role: 'admin', default_address: 'Szuhogy, Fő utca 1', lat: 48.2833, lng: 20.4333 },
-    { name: 'Futár János', email: 'futar@szesztestverek.hu', password: courierPass, phone: '06987654321', role: 'courier', default_address: 'Szuhogy, Kossuth utca 5', lat: 48.284, lng: 20.434 },
-    { name: 'Teszt Vendég', email: 'vendeg@example.com', password: customerPass, phone: '06111222333', role: 'customer', default_address: 'Szuhogy, Petőfi utca 10', lat: 48.282, lng: 20.432 },
-  ]);
+    // 1. Super Admin
+    const hashedSuperAdminPw = await bcrypt.hash('superadmin', 10);
+    const superadmin = new User({
+      name: 'Super Admin',
+      email: 'superadmin@falathaz.hu',
+      password: hashedSuperAdminPw,
+      phone: '+36300000000',
+      role: 'superadmin'
+    });
+    await superadmin.save();
 
-  await Product.create([
-    // Házias ételek
-    { name: 'Sertéspörkölt galuskával',  description: 'Házias sertéspörkölt friss galuskával',          price: 2800, category: 'Házias ételek', packaging_fee: 150, drs_applies: false, image: '' },
-    { name: 'Csirkepaprikás nokedlivel', description: 'Klasszikus csirkepaprikás tejfölös nokedlivel',  price: 2600, category: 'Házias ételek', packaging_fee: 150, drs_applies: false, image: '' },
-    { name: 'Töltött káposzta',          description: 'Hagyományos töltött káposzta tejföllel',         price: 2400, category: 'Házias ételek', packaging_fee: 120, drs_applies: false, image: '' },
-    // Sültek
-    { name: 'Rántott csirkecomb',        description: 'Ropogós rántott csirkecomb sült burgonyával',    price: 2900, category: 'Sültek',        packaging_fee: 180, drs_applies: false, image: '' },
-    { name: 'Rántott sertésszelet',      description: 'Rántott sertésszelet petrezselymes burgonyával', price: 3000, category: 'Sültek',        packaging_fee: 180, drs_applies: false, image: '' },
-    { name: 'Grill csirkemell',          description: 'Fűszeres grill csirkemell zöldségekkel',         price: 2700, category: 'Sültek',        packaging_fee: 150, drs_applies: false, image: '' },
-    // Italok
-    { name: 'Coca-Cola 0.5L',            description: 'Coca-Cola 0.5 literes',                          price: 450,  category: 'Italok',        packaging_fee: 50,  drs_applies: true,  image: '' },
-    { name: 'Sprite 0.5L',               description: 'Sprite 0.5 literes',                             price: 450,  category: 'Italok',        packaging_fee: 50,  drs_applies: true,  image: '' },
-    { name: 'Heineken 0.5L',             description: 'Heineken sör 0.5 literes',                       price: 650,  category: 'Italok',        packaging_fee: 50,  drs_applies: true,  image: '' },
-    { name: 'Dreher 0.5L',              description: 'Dreher sör 0.5 literes',                         price: 600,  category: 'Italok',        packaging_fee: 50,  drs_applies: true,  image: '' },
-    // Pizza
-    { name: 'Margherita pizza',          description: 'Klasszikus paradicsomos-mozzarellás pizza',      price: 2200, category: 'Pizza',         packaging_fee: 200, drs_applies: false, image: '' },
-    { name: 'Szalámis pizza',            description: 'Pikáns szalámi, paradicsom, sajt',               price: 2500, category: 'Pizza',         packaging_fee: 200, drs_applies: false, image: '' },
-    { name: 'Sonkás-gombás pizza',       description: 'Sonka, gomba, mozzarella, paradicsom',           price: 2600, category: 'Pizza',         packaging_fee: 200, drs_applies: false, image: '' },
-    { name: 'Hawaii pizza',              description: 'Sonka, ananász, sajt, paradicsom',               price: 2500, category: 'Pizza',         packaging_fee: 200, drs_applies: false, image: '' },
-    { name: 'BBQ csirkés pizza',         description: 'BBQ szósz, csirkemell, vöröshagyma, sajt',       price: 2800, category: 'Pizza',         packaging_fee: 200, drs_applies: false, image: '' },
-  ]);
+    // 2. Restaurants
+    const now = new Date();
+    const nextYear = new Date();
+    nextYear.setFullYear(now.getFullYear() + 1);
 
-  await Setting.create([
-    {
-      key: 'opening_hours',
-      value: {
-        monday:    { open: '10:00', close: '22:00' },
-        tuesday:   { open: '10:00', close: '22:00' },
-        wednesday: { open: '10:00', close: '22:00' },
-        thursday:  { open: '10:00', close: '22:00' },
-        friday:    { open: '10:00', close: '24:00' },
-        saturday:  { open: '10:00', close: '24:00' },
-        sunday:    { open: '10:00', close: '22:00' },
-      },
-    },
-    { key: 'manual_override', value: { is_open: true } },
-    { key: 'categories', value: ['Házias ételek', 'Sültek', 'Pizza', 'Italok'] },
-  ]);
+    const r1 = new Restaurant({
+      name: 'Teszt Étterem 1',
+      county: 'Budapest',
+      city: 'Budapest',
+      address: 'Teszt utca 1.',
+      license_type: 'yearly',
+      license_expiry: nextYear,
+      active: true,
+      description: 'Kiváló minőségű ételek Budapest szívében.'
+    });
+    await r1.save();
+
+    const r2 = new Restaurant({
+      name: 'Teszt Étterem 2',
+      county: 'Pest',
+      city: 'Érd',
+      address: 'Teszt tér 2.',
+      license_type: 'monthly',
+      license_expiry: nextYear,
+      active: true,
+      description: 'Külvárosi ízek mesterfokon.'
+    });
+    await r2.save();
+
+    // 3. Admin users
+    const hashedAdminPw = await bcrypt.hash('admin123', 10);
+    const admin1 = new User({
+      name: 'Étterem 1 Admin',
+      email: 'admin@teszt1.hu',
+      password: hashedAdminPw,
+      phone: '+36301111111',
+      role: 'admin',
+      restaurant_id: r1._id
+    });
+    await admin1.save();
+
+    const admin2 = new User({
+      name: 'Étterem 2 Admin',
+      email: 'admin@teszt2.hu',
+      password: hashedAdminPw,
+      phone: '+36302222222',
+      role: 'admin',
+      restaurant_id: r2._id
+    });
+    await admin2.save();
+
+    // 4. Courier & Customer
+    const hashedOtherPw = await bcrypt.hash('futar123', 10);
+    const futar = new User({
+      name: 'Teszt Futár',
+      email: 'futar@teszt.hu',
+      password: hashedOtherPw,
+      phone: '+36303333333',
+      role: 'courier',
+      restaurant_id: r1._id
+    });
+    await futar.save();
+
+    const hashedVevoPw = await bcrypt.hash('vevo123', 10);
+    const vevo = new User({
+      name: 'Teszt Vásárló',
+      email: 'vevo@teszt.hu',
+      password: hashedVevoPw,
+      phone: '+36304444444',
+      role: 'customer'
+    });
+    await vevo.save();
+
+    // 5. Some basic data for Restaurant 1
+    const { als } = await import('./als.js');
+    await new Promise(resolve => {
+      als.run({ restaurantId: r1._id.toString() }, async () => {
+        const p1 = new Product({
+          name: 'Sajtburger',
+          description: 'Marhahúspogácsa, sajt, uborka',
+          price: 2500,
+          category: 'Burgerek',
+          image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800&q=80',
+          is_available: true
+        });
+        await p1.save();
+
+        const c1 = new City({
+          name: 'Budapest',
+          zip_code: '1011',
+          delivery_fee: 500,
+          min_order_value: 2000,
+          active: true
+        });
+        await c1.save();
+        resolve(true);
+      });
+    });
+
+    console.log('[Seed] Teszt adatok sikeresen létrehozva!');
+  } catch (err) {
+    console.error('[Seed] Hiba:', err);
+  }
 }

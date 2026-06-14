@@ -162,6 +162,35 @@ export default function Login() {
             </div>
           </form>
 
+            {/* Demo Credentials */}
+            <div className="mt-8 p-4 bg-muted/30 border border-border rounded-xl">
+              <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-primary" /> Teszt Fiókok (Kattints a belépéshez)
+              </h3>
+              <div className="grid gap-2 text-xs">
+                <button type="button" onClick={() => { setEmail('superadmin@falathaz.hu'); setPassword('superadmin'); }} className="flex justify-between p-2 rounded hover:bg-muted transition text-left">
+                  <span className="font-semibold text-primary">Super Admin</span>
+                  <span className="text-muted-foreground font-mono">superadmin@falathaz.hu</span>
+                </button>
+                <button type="button" onClick={() => { setEmail('admin@teszt1.hu'); setPassword('admin123'); }} className="flex justify-between p-2 rounded hover:bg-muted transition text-left">
+                  <span className="font-semibold">Étterem Admin (Teszt 1)</span>
+                  <span className="text-muted-foreground font-mono">admin@teszt1.hu</span>
+                </button>
+                <button type="button" onClick={() => { setEmail('admin@teszt2.hu'); setPassword('admin123'); }} className="flex justify-between p-2 rounded hover:bg-muted transition text-left">
+                  <span className="font-semibold">Étterem Admin (Teszt 2)</span>
+                  <span className="text-muted-foreground font-mono">admin@teszt2.hu</span>
+                </button>
+                <button type="button" onClick={() => { setEmail('futar@teszt.hu'); setPassword('futar123'); }} className="flex justify-between p-2 rounded hover:bg-muted transition text-left">
+                  <span className="font-semibold">Futár</span>
+                  <span className="text-muted-foreground font-mono">futar@teszt.hu</span>
+                </button>
+                <button type="button" onClick={() => { setEmail('vevo@teszt.hu'); setPassword('vevo123'); }} className="flex justify-between p-2 rounded hover:bg-muted transition text-left">
+                  <span className="font-semibold">Vásárló</span>
+                  <span className="text-muted-foreground font-mono">vevo@teszt.hu</span>
+                </button>
+              </div>
+            </div>
+
           <p className="text-center mt-8 text-sm text-muted-foreground">
             Nincs még fiókod?{' '}
             <button

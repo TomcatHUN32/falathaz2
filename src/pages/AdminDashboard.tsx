@@ -26,12 +26,13 @@ import OrdersTab from '@/components/admin/OrdersTab';
 import CityManager from '@/components/CityManager';
 import NapiZaras from '@/components/NapiZaras';
 import FutarZaras from '@/components/FutarZaras';
+import AdminProDashboard from '@/components/admin/AdminProDashboard';
 
 import {
   ChefHat, Bell, CheckCircle, Printer, Package, Truck, Clock,
   BarChart3, Settings, Users, Plus, Trash2, Edit2, Volume2, VolumeX,
   Phone, MapPin, Search, Tag, Check, ChevronUp, ChevronDown, UtensilsCrossed, X,
-  ImageIcon, Upload, Loader2, Banknote, CreditCard, TrendingUp, Menu, LogOut, Home,
+  ImageIcon, Upload, Loader2, Banknote, CreditCard, TrendingUp, Menu, LogOut, Home, Monitor,
   Pizza, Utensils, Coffee, Cake, Flame, Salad, Beef, IceCream, Beer, Wine, Apple, Fish, Carrot, Croissant
 } from 'lucide-react';
 import {
@@ -103,7 +104,7 @@ function getOrderAgeLabel(createdAt: string, status?: string): { label: string; 
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const { logout } = useAuth();
-  const [activeTab, setActiveTab] = useState('orders');
+  const [activeTab, setActiveTab] = useState('overview');
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -555,14 +556,17 @@ export default function AdminDashboard() {
     return () => { stopAlarm(); };
   }, [pendingOrders.length, soundEnabled, startAlarm, stopAlarm]);
 
+  const isPro = activeTab === 'overview';
+  const daysLeft = restaurant?.license_expiry ? Math.ceil((new Date(restaurant.license_expiry).getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : 0;
+  
   return (
-    <div className="h-screen flex flex-col overflow-hidden admin-light bg-[#eef1f4] text-foreground">
-      {/* ── Top Header (Minimal) ── */}
-      <header className="shrink-0 flex items-center justify-between px-4 py-2 z-10 bg-white border-b border-border shadow-sm h-14">
+    <div className={`h-screen flex flex-col overflow-hidden ${isPro ? 'bg-[#1b1f24] text-gray-200' : 'admin-light bg-[#eef1f4] text-foreground'}`}>
+      {/* ── Top Header ── */}
+      <header className={`shrink-0 flex items-center justify-between px-4 py-2 z-10 shadow-sm h-16 ${isPro ? 'bg-[#22272d] border-b border-[#30363d]' : 'bg-white border-b border-border'}`}>
         <div className="flex items-center gap-2">
           <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
             <SheetTrigger asChild>
-              <button className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-gray-100 transition-colors text-gray-700 mr-2">
+              <button className={`w-10 h-10 flex items-center justify-center rounded-lg transition-colors mr-2 ${isPro ? 'hover:bg-[#2a3036] text-gray-400' : 'hover:bg-gray-100 text-gray-700'}`}>
                 <Menu className="w-6 h-6" />
               </button>
             </SheetTrigger>
@@ -572,10 +576,13 @@ export default function AdminDashboard() {
               </div>
               <div className="flex-1 overflow-y-auto p-2 space-y-1">
                 {[
+                  { key: 'overview', label: 'Áttekintés (Pro)', icon: <BarChart3 className="w-5 h-5" /> },
+                  { key: 'orders', label: 'Rendelések', icon: <Pizza className="w-5 h-5" /> },
+                  { key: 'crm', label: 'Pult (POS)', icon: <Monitor className="w-5 h-5" /> },
                   { key: 'products', label: 'Termékek', icon: <ChefHat className="w-5 h-5" /> },
                   { key: 'toppings', label: 'Feltétek és Extrák', icon: <UtensilsCrossed className="w-5 h-5" /> },
                   { key: 'stats', label: 'Statisztika', icon: <BarChart3 className="w-5 h-5" /> },
-                  { key: 'couriers', label: 'Futár kiosztás (Régi)', icon: <Truck className="w-5 h-5" /> },
+                  { key: 'dispatch', label: 'Futár kiosztás (Régi)', icon: <Truck className="w-5 h-5" /> },
                   { key: 'courier-management', label: 'Futárok kezelése', icon: <Users className="w-5 h-5" /> },
                   { key: 'coupons', label: 'Kuponok', icon: <Tag className="w-5 h-5" /> },
                   { key: 'settings', label: 'Nyitvatartás & Városok', icon: <Settings className="w-5 h-5" /> },
@@ -597,10 +604,40 @@ export default function AdminDashboard() {
               </div>
             </SheetContent>
           </Sheet>
-          <button onClick={() => navigate('/')} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm hover:bg-gray-100 text-gray-700 font-medium">
-            <Home className="w-4 h-4" />
-            <span className="hidden sm:inline">Étterem</span>
-          </button>
+          
+          {isPro ? (
+            <div className="flex items-center gap-4">
+              <div className="flex flex-col ml-2">
+                <span className="font-bold text-gray-100 flex items-center gap-2">
+                  <UtensilsCrossed className="w-4 h-4 text-[#e73423]" /> Falatház Pro
+                </span>
+                <span className="text-[10px] text-gray-500">SaaS Partner Portal</span>
+              </div>
+              <div className="hidden sm:flex ml-4 bg-[#1b1f24] border border-[#30363d] rounded-full pl-1 pr-4 py-1 items-center gap-3">
+                <div className="bg-[#2a3036] rounded-full p-1.5 border border-[#30363d]">
+                  <div className="bg-green-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 bg-white rounded-full animate-pulse" /> Live
+                  </div>
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-xs font-bold text-gray-200">License Status</span>
+                  <span className="text-[10px] text-gray-500">
+                    Licenc: {restaurant?.license_type === 'perpetual' ? 'Örökös' : `${daysLeft} nap hátra`} | Típus: {
+                      restaurant?.license_type === 'monthly' ? 'Havi' : 
+                      restaurant?.license_type === 'quarterly' ? 'Negyedéves' : 
+                      restaurant?.license_type === 'yearly' ? 'Éves' : 
+                      restaurant?.license_type === 'perpetual' ? 'Örökös' : 'Éves'
+                    }
+                  </span>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <button onClick={() => navigate('/')} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm hover:bg-gray-100 text-gray-700 font-medium">
+              <Home className="w-4 h-4" />
+              <span className="hidden sm:inline">Étterem</span>
+            </button>
+          )}
         </div>
         <div className="flex items-center gap-4">
           {pendingOrders.length > 0 && (
@@ -610,19 +647,19 @@ export default function AdminDashboard() {
           )}
           <button
             onClick={() => setSoundEnabled(!soundEnabled)}
-            className="w-9 h-9 flex items-center justify-center rounded-md transition-colors hover:bg-gray-100 text-gray-600"
+            className={`w-9 h-9 flex items-center justify-center rounded-md transition-colors ${isPro ? 'text-gray-400 hover:bg-[#2a3036]' : 'text-gray-600 hover:bg-gray-100'}`}
             title="Hangjelzés kikapcsolása"
           >
             {soundEnabled ? <Volume2 className="w-4.5 h-4.5" /> : <VolumeX className="w-4.5 h-4.5" />}
           </button>
           <button
-            className="w-9 h-9 flex items-center justify-center rounded-md transition-colors hover:bg-gray-100 text-gray-600"
+            className={`w-9 h-9 flex items-center justify-center rounded-md transition-colors ${isPro ? 'text-gray-400 hover:bg-[#2a3036]' : 'text-gray-600 hover:bg-gray-100'}`}
             onClick={() => loadData()}
             title="Frissítés"
           >
             <Loader2 className="w-4.5 h-4.5" />
           </button>
-          <button onClick={() => { logout(); navigate('/'); }} className="w-9 h-9 flex items-center justify-center rounded-md hover:bg-red-50 text-red-600 ml-2" title="Kijelentkezés">
+          <button onClick={() => { logout(); navigate('/'); }} className={`w-9 h-9 flex items-center justify-center rounded-md ml-2 ${isPro ? 'text-red-400 hover:bg-red-500/10' : 'text-red-600 hover:bg-red-50'}`} title="Kijelentkezés">
             <LogOut className="w-4.5 h-4.5" />
           </button>
         </div>
@@ -630,6 +667,11 @@ export default function AdminDashboard() {
 
       {/* ── Main Content Area ── */}
       <div className="flex-1 overflow-hidden relative">
+        {activeTab === 'overview' && (
+          <div className="absolute inset-0 overflow-y-auto">
+            <AdminProDashboard />
+          </div>
+        )}
         {activeTab === 'orders' && (
           <OrdersTab orders={orders} couriers={couriers} onOpenOrder={setSelectedOrder} />
         )}

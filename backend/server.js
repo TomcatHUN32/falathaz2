@@ -4,6 +4,7 @@ import { createServer } from 'http';
 import { Server } from 'socket.io';
 import mongoose from 'mongoose';
 import { als } from './als.js';
+import { seedDatabase } from './seed.js';
 
 // Mongoose global plugin for multi-tenant filtering
 mongoose.plugin((schema) => {
@@ -90,33 +91,7 @@ async function startDB() {
   }
   
   try {
-    const { default: User } = await import('./models/User.js');
-    const { default: bcrypt } = await import('bcryptjs');
-    const adminCount = await User.countDocuments({ role: 'admin' });
-    if (adminCount === 0) {
-      const passwordHash = await bcrypt.hash('123456', 10);
-      await User.create([
-        {
-          name: 'Admin Teszt',
-          email: 'admin@test.com',
-          password: passwordHash,
-          phone: '+36301234567',
-          role: 'admin',
-          default_address: 'Budapest, Fő utca 1.',
-          points: 150
-        },
-        {
-          name: 'Vásárló Teszt',
-          email: 'user@test.com',
-          password: passwordHash,
-          phone: '+36309876543',
-          role: 'customer',
-          default_address: 'Szuhogy, Fő út 12.',
-          points: 20
-        }
-      ]);
-      console.log('Seed users created: admin@test.com / 123456, user@test.com / 123456');
-    }
+    await seedDatabase();
 
     startAutoSchedule();
   } catch (err) {
@@ -182,7 +157,7 @@ export async function computeAutoOpen() {
     for (const rest of restaurants) {
       // Setup ALS context for this restaurant
       await new Promise((resolve) => {
-        (async import('./als.js')).then(({ als }) => {
+        import('./als.js').then(({ als }) => {
           als.run({ restaurantId: rest._id.toString() }, async () => {
             const [hoursSetting, overrideSetting] = await Promise.all([
               Setting.findOne({ key: 'opening_hours' }),

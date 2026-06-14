@@ -94,7 +94,23 @@ const SuperAdmin = () => {
                 <Input placeholder="Város" value={form.city} onChange={e => setForm({...form, city: e.target.value})} required />
                 <Input placeholder="Pontos cím" value={form.address} onChange={e => setForm({...form, address: e.target.value})} required />
                 
-                <Select value={form.license_type} onValueChange={(v) => setForm({...form, license_type: v})}>
+                <Select value={form.license_type} onValueChange={(v) => {
+                  let expiry = form.license_expiry;
+                  if (v !== 'perpetual') {
+                    const d = new Date();
+                    if (v === 'monthly') d.setMonth(d.getMonth() + 1);
+                    else if (v === 'quarterly') d.setMonth(d.getMonth() + 3);
+                    else if (v === 'yearly') d.setFullYear(d.getFullYear() + 1);
+                    // Adjust to YYYY-MM-DD for the date input
+                    const yyyy = d.getFullYear();
+                    const mm = String(d.getMonth() + 1).padStart(2, '0');
+                    const dd = String(d.getDate()).padStart(2, '0');
+                    expiry = `${yyyy}-${mm}-${dd}T00:00:00.000Z`;
+                  } else {
+                    expiry = '';
+                  }
+                  setForm({...form, license_type: v, license_expiry: expiry});
+                }}>
                   <SelectTrigger><SelectValue placeholder="Licenc típusa" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="monthly">Havi</SelectItem>
