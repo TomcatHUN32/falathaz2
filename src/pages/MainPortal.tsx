@@ -5,10 +5,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
-import { Store, MapPin, Clock } from 'lucide-react';
+import { Store, MapPin, Clock, LogIn, LayoutDashboard } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
 
 const MainPortal = () => {
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const [step, setStep] = useState(1);
   
   const [county, setCounty] = useState('');
@@ -46,8 +48,28 @@ const MainPortal = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
-      <div className="max-w-2xl w-full space-y-8 animate-fade-in text-center">
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4 relative">
+      <div className="absolute top-4 right-4 flex gap-2">
+        {user ? (
+          <>
+            {user.role === 'superadmin' && (
+              <Button variant="outline" onClick={() => navigate('/super-admin')} className="border-primary/20 text-primary hover:bg-primary/10">
+                <LayoutDashboard className="w-4 h-4 mr-2" />
+                Super Admin
+              </Button>
+            )}
+            <Button variant="ghost" onClick={logout} className="text-muted-foreground hover:text-foreground">
+              Kijelentkezés
+            </Button>
+          </>
+        ) : (
+          <Button variant="ghost" onClick={() => navigate('/login')} className="text-muted-foreground hover:text-foreground">
+            <LogIn className="w-4 h-4 mr-2" />
+            Bejelentkezés
+          </Button>
+        )}
+      </div>
+      <div className="max-w-2xl w-full space-y-8 animate-fade-in text-center mt-12">
         <div className="space-y-4">
           <h1 className="text-4xl md:text-6xl font-bold font-heading text-primary">Szesztestvérek Falatház</h1>
           <p className="text-muted-foreground text-lg md:text-xl text-balance">

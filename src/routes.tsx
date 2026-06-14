@@ -38,6 +38,7 @@ export const routes: RouteConfig[] = [
   
   { name: 'My Orders', path: '/orders', element: <MyOrders /> },
   { name: 'Old Menu Redirect', path: '/menu', element: <Navigate to="/" replace />, public: true },
+  { name: 'Admin Fallback Redirect', path: '/admin', element: <Navigate to="/super-admin" replace />, public: true },
   { name: 'Old Track Redirect', path: '/track/:orderId', element: <Navigate to="/" replace />, public: true },
   { name: 'Not Found', path: '*', element: <NotFound />, public: true },
 ];

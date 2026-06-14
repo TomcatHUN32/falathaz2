@@ -171,7 +171,10 @@ const SuperAdmin = () => {
                         <Trash2 className="w-4 h-4 mr-2" /> Törlés
                       </Button>
                       <Button variant="secondary" size="sm" onClick={() => window.open(`/${r._id}/menu`, '_blank')}>
-                        Megnyitás
+                        Étlap
+                      </Button>
+                      <Button className="bg-[#b5255e] text-white hover:bg-[#b5255e]/90" size="sm" onClick={() => window.open(`/${r._id}/admin`, '_blank')}>
+                        Admin Panel (Pro)
                       </Button>
                     </div>
                   </CardContent>
